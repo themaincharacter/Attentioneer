@@ -47,6 +47,19 @@ export function PagedText({
     if (flow === null || measure === null) return;
     const pageHeight = flow.clientHeight;
     if (pageHeight === 0) return;
+    // STORY 25-20 (the person: "I don't see any text anymore") — ONE COLUMN IS
+    // ONE PAGE: the words break where the pages break only when every column is
+    // exactly the page box wide. A column width takes no percentage (a stated
+    // one is dropped whole and no pages form — the words then overflow the one
+    // page box and every flip slides into empty space), so the box writes its
+    // own measured width here. The hidden copy wears the SAME width: wrapped
+    // wider it would report fewer pages than the columns make, and the last
+    // page could never be reached.
+    const pageWidth = flow.clientWidth;
+    if (pageWidth > 0) {
+      flow.style.columnWidth = pageWidth + "px";
+      measure.style.width = pageWidth + "px";
+    }
     // STORY 25-20 (the person: "fix any spacing issues") — A SHORT PAGE HUGS
     // ITS CONTENT: the box is the page's height only when the words need it,
     // so a one-sentence claim never wears three empty lines (which pushed the
