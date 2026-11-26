@@ -9871,6 +9871,8 @@ body.wiring .session-card-actions {
 /* THE CUE: a POSITION ("1 / 3 ▼"), never a quality — no colour, no dots, no
    grading (the find pill's rule). It IS the flip button: keys-sized and
    counter-scaled (the person's condition, ADR-0046 ruling 2). */
+/* STORY 25-20 (the person): the chip does NOT counter-scale — it scales with
+   the map like every other word on the card. */
 .paged-cue {
   width: auto;
   min-width: 28px;
@@ -9878,8 +9880,6 @@ body.wiring .session-card-actions {
   border-radius: 999px;
   padding: 0 10px;
   align-self: flex-start;
-  transform: scale(var(--verb-scale, 1));
-  transform-origin: left top;
 }
 
 .paged-cue-text {
@@ -9906,11 +9906,6 @@ body.wiring .session-card-actions {
   position: absolute;
   left: 6px;
   top: calc(100% + 8px);
-  /* STORY 25-5: the cue's scale tracks the zoom PER FRAME (the shared var),
-     so it must not transition its transform and it must out-rank the keys'
-     grow-on-focus rule. The hover stays a border change. */
-  transform: scale(var(--verb-scale, 1));
-  transition: none;
 }
 
 .paged-measure {

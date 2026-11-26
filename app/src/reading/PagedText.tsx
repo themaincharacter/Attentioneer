@@ -51,7 +51,15 @@ export function PagedText({
     // ITS CONTENT: the box is the page's height only when the words need it,
     // so a one-sentence claim never wears three empty lines (which pushed the
     // card's next chip out of sight).
-    const content = measure.scrollHeight;
+    // STORY 25-20 (the person: "an empty last page") — the words' TRUE end,
+    // not the box's: a trailing margin must never buy a whole empty page.
+    const kids = measure.children;
+    const lastKid =
+      kids.length > 0 ? (kids[kids.length - 1] as HTMLElement) : null;
+    const content =
+      lastKid !== null && typeof lastKid.offsetTop === "number"
+        ? lastKid.offsetTop + lastKid.offsetHeight
+        : measure.scrollHeight;
     if (content > 0 && content < pageHeight) {
       flow.style.height = content + "px";
     } else {

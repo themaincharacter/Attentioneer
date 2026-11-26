@@ -152,7 +152,10 @@ export function mountPagedText(
       if (name === "paged-flow")
         ref.current = { clientHeight: onePage, style: {} as Record<string, string> };
       else if (name === "paged-measure")
-        ref.current = { scrollHeight: wholeText };
+        ref.current = {
+          scrollHeight: wholeText,
+          children: [{ offsetTop: 0, offsetHeight: wholeText }],
+        };
     });
   }
 
