@@ -258,10 +258,12 @@ describe("the expanded body shows the STORED reading and nothing else", () => {
     expect(code).not.toContain("previewText(");
     expect(code).toContain("const bodyText = shownText;");
     // STORY 17 -> 25-2: the PAGE SIZE is the person's STATED count.
-    // STORY 25-4: the page size is the primitive's own default — the person's
-    // ruling of four lines (the setting will carry 3/4/5) — and the cue is
-    // anchored to the card so it is reachable without expanding.
-    expect(code).toContain('anchor="card"');
+    // STORY 25-4 -> 25-20: the page size is the primitive's own default — the
+    // person's ruling of four lines (the setting will carry 3/4/5) — and the
+    // cue sits IN the page box at the text's foot (the person: the chips must
+    // be visible on the token too; the card-edge anchor was clipped away by
+    // the body's own overflow).
+    expect(code).not.toContain('anchor="card"');
     expect(code).not.toContain("linesPerPage={previewLines}");
   });
 

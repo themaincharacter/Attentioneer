@@ -1361,7 +1361,7 @@ export function AskCard({
           // STORY 25-20 (the person: "remove the scroll") — THE THREAD PAGES
           // like the token's reading: the turns' chips flow into pages and the
           // flip reaches the next one without a scrollbox.
-          <PagedText anchor="card" fill={inWindow}>
+          <PagedText fill={inWindow}>
           <div className="ask-card-thread">
             {/* STORY 17.5 — THE FORK'S THREAD: the carried prefix first, one
                 quiet divider, then the card's own turns. A missing parent
