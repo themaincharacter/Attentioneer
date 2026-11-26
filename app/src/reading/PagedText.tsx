@@ -12,6 +12,85 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * from ONE hidden measurement (full height over one page's height) — a plain
  * division, never a guess. PROVISIONAL (ADR-0046): the page size and the cue.
  */
+/**
+ * STORY 25-21 — THE FRAGMENTS THE FLOW PAINTS: one per visible text run, in
+ * page coordinates. A hover-only verb (opacity 0) and a hidden line paint
+ * nothing and are left out — the total counts the person's words, never the
+ * furniture around them. Returns nothing when the page offers no layout to
+ * read (a static mount), which hands the caller the boxes' own measure.
+ */
+function wordFragments(
+  flow: HTMLElement,
+): { left: number; width: number; bottom: number }[] {
+  const fragments: { left: number; width: number; bottom: number }[] = [];
+  try {
+    if (
+      typeof document === "undefined" ||
+      typeof window === "undefined" ||
+      typeof document.createTreeWalker !== "function" ||
+      typeof document.createRange !== "function"
+    ) {
+      return fragments;
+    }
+    const walk = document.createTreeWalker(flow, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node !== null; node = walk.nextNode()) {
+      if ((node.textContent ?? "").trim().length === 0) continue;
+      let painted = true;
+      for (
+        let up = (node as Text).parentElement;
+        up !== null && up !== flow;
+        up = up.parentElement
+      ) {
+        const style = window.getComputedStyle(up);
+        if (style.opacity === "0" || style.visibility === "hidden") {
+          painted = false;
+          break;
+        }
+      }
+      if (!painted) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of Array.from(range.getClientRects())) {
+        if (rect.width <= 0.5 || rect.height <= 0.5) continue;
+        fragments.push({
+          left: rect.left,
+          width: rect.width,
+          bottom: rect.bottom,
+        });
+      }
+    }
+  } catch {
+    return [];
+  }
+  return fragments;
+}
+
+/**
+ * STORY 25-21 (the person: "an empty last page"; "the thread's area is
+ * completely empty") — THE WORDS' PAGES, COUNTED IN THE COLUMNS THEY REALLY
+ * OCCUPY. A page the words never reach must never be named: the words' tail (a
+ * trailing margin, a blank line, a cell that paints nothing) can buy its own
+ * column past the words' end, and a column break can push a whole cell over —
+ * a height division over the boxes predicts neither. So the total is the last
+ * COLUMN THAT HOLDS WORDS, counted from the fragments the flow paints (one
+ * page width apart; a hover-only verb wears opacity 0 and paints nothing, so
+ * it never counts). Pure so the seam is testable: the DOM side only collects
+ * the fragments.
+ */
+export function wordsPageTotal(
+  fragments: readonly { left: number; width: number }[],
+  flowLeft: number,
+  pageWidth: number,
+): number {
+  if (pageWidth <= 0) return 0;
+  let last = -1;
+  for (const fragment of fragments) {
+    const at = Math.round((fragment.left - flowLeft) / pageWidth);
+    if (at > last) last = at;
+  }
+  return last + 1;
+}
+
 export function PagedText({
   children,
   linesPerPage = 4,
@@ -36,6 +115,7 @@ export function PagedText({
    */
   anchor?: "inline" | "card";
 }) {
+  const boxRef = useRef<HTMLDivElement>(null);
   const flowRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState(1);
@@ -64,23 +144,44 @@ export function PagedText({
     // ITS CONTENT: the box is the page's height only when the words need it,
     // so a one-sentence claim never wears three empty lines (which pushed the
     // card's next chip out of sight).
-    // STORY 25-20 (the person: "an empty last page") — the words' TRUE end,
-    // not the box's: a trailing margin must never buy a whole empty page.
+    // STORY 25-21 (the person: "the thread's area is completely empty") — the
+    // words' TRUE end, never below it: a box can end past its words (a trailing
+    // margin, a blank line, a cell that paints nothing), and a measurement that
+    // comes back short must never hug the page box away from the words it
+    // holds (the hug then clipped them all and the face read empty). The
+    // boxes' own end stays the fallback for a mount with no layout to read.
+    const fragments = wordFragments(flow);
+    // (A mount with no layout to read — the tests' stand-in — reads as an
+    // empty page coordinate and the boxes' own measure carries the total.)
+    const flowBox =
+      typeof flow.getBoundingClientRect === "function"
+        ? flow.getBoundingClientRect()
+        : { left: 0, top: 0 };
     const kids = measure.children;
     const lastKid =
       kids.length > 0 ? (kids[kids.length - 1] as HTMLElement) : null;
-    const content =
+    const boxesEnd =
       lastKid !== null && typeof lastKid.offsetTop === "number"
         ? lastKid.offsetTop + lastKid.offsetHeight
         : measure.scrollHeight;
+    let content = boxesEnd;
+    for (const fragment of fragments) {
+      const end = fragment.bottom - flowBox.top;
+      if (end > content) content = end;
+    }
     if (content > 0 && content < pageHeight) {
       flow.style.height = content + "px";
     } else {
       flow.style.height = "";
     }
     // (The run's counting words are banned from surface code — so this is a
-    // total, never a count.)
-    const total = Math.max(1, Math.ceil(content / pageHeight));
+    // total, never a count.) THE WORDS' OWN PAGES: the last column the words
+    // reach — a tail that paints nothing never buys a page.
+    const wordsPages = wordsPageTotal(fragments, flowBox.left, pageWidth);
+    const total = Math.max(
+      1,
+      wordsPages > 0 ? wordsPages : Math.ceil(boxesEnd / pageHeight),
+    );
     setPages(total);
     setPage((at) => Math.min(at, total - 1));
   };
@@ -89,15 +190,21 @@ export function PagedText({
     // STORY 25-12 (the person's ruling on the window's resize): a FILL page
     // re-counts when its box changes — the corner drag grows the page in
     // view. A tiny guard on the unmount.
-    const flow = flowRef.current;
-    if (flow === null || typeof ResizeObserver === "undefined") return;
+    // STORY 25-21: the BOX is the seam, not the flow. The flow's own size
+    // moves when a short page hugs its content — re-measuring on that reads
+    // the hug as the page and unhugs it, then the page hugs again, forever.
+    // The box only moves when the page's space really changed (the window's
+    // corner drag, the card opening, the first layout), so the total is
+    // always re-counted and is never left at its starting one.
+    const box = boxRef.current;
+    if (box === null || typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(() => measurePages());
-    watch.observe(flow);
+    watch.observe(box);
     return () => watch.disconnect();
   }, [children, fill]);
 
   return (
-    <div className="paged-box">
+    <div className="paged-box" ref={boxRef}>
       <div
         className={fill ? "paged-flow paged-fill" : "paged-flow"}
         ref={flowRef}

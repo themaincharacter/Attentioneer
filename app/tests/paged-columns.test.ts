@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { mountPagedText } from "./paged-harness";
+import { wordsPageTotal } from "../src/reading/PagedText";
 
 const CSS = readFileSync(
   join(import.meta.dir, "../src/canvas/canvas.css"),
@@ -57,5 +58,46 @@ describe("the page column is the page box's own width", () => {
     expect(CSS).not.toContain("column-width: 100%");
     expect(PAGED).toContain("flow.style.columnWidth = pageWidth + \"px\"");
     expect(PAGED).toContain("measure.style.width = pageWidth + \"px\"");
+  });
+});
+
+
+/**
+ * STORY 25-21 (the person: "an empty last page") — THE TOTAL NAMES ONLY PAGES
+ * THE WORDS REACH. The words' tail (a trailing margin, a blank line, a cell
+ * that paints nothing) may buy its own column past the words' end; a division
+ * over the boxes names that column and the flip lands on a page with nothing
+ * on it.
+ */
+describe("the total counts the pages the words reach", () => {
+  test("a tail that paints nothing never buys a page", () => {
+    // The words fill two page columns; the third column holds only the tail.
+    const fragments = [
+      { left: 0, width: 100, bottom: 10 },
+      { left: 240, width: 100, bottom: 10 },
+    ];
+    expect(wordsPageTotal(fragments, 0, 240)).toBe(2);
+  });
+
+  test("a cell pushed over a page edge still counts its page", () => {
+    // A column break can push a whole cell over: the words really occupy
+    // three columns even though a packed height division would say two.
+    const fragments = [
+      { left: 0, width: 100, bottom: 10 },
+      { left: 240, width: 100, bottom: 10 },
+      { left: 480, width: 100, bottom: 10 },
+    ];
+    expect(wordsPageTotal(fragments, 0, 240)).toBe(3);
+  });
+
+  test("no words is one empty page, never a missing one", () => {
+    expect(wordsPageTotal([], 0, 240)).toBe(0);
+  });
+
+  test("the measurement watches the page box, not the hugging flow", () => {
+    // A short page hugs its content: the flow's own size then changes without
+    // the page's space changing, and re-measuring on that would hug and unhug
+    // forever. The box only moves when the page's space really changed.
+    expect(PAGED).toContain("watch.observe(box)");
   });
 });
