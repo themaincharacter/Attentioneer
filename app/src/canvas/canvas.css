@@ -8332,10 +8332,16 @@ body.wiring .session-card-actions {
    no bubbles, no avatars, no timestamps and no counts. The ROLE is the quiet
    mark's job (one small word on the ink ladder) and the words keep the prose
    scale. A person's line is the stronger ink; an answer is the body's. */
+/* STORY 25-20 (the person: "I don't see any text anymore") — THE THREAD
+   FLOWS AS BLOCKS in the paged flow's column boxes: a flex column fragmented
+   by the columns hid the expanded face's text. The cells keep their own
+   stacking inside; the space between turns is a margin the columns respect. */
 .ask-card-thread {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: block;
+}
+
+.ask-card-thread > * + * {
+  margin-top: 10px;
 }
 
 .ask-turn {
