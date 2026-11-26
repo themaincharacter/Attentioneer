@@ -8322,9 +8322,10 @@ body.wiring .session-card-actions {
   position: relative;
 }
 
+/* STORY 25-20 (the person: "remove the scroll"): the thread PAGES now —
+   there is no scrollbox in an ask card's body. */
 .ask-card.expanded .ask-card-body {
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow-y: hidden;
 }
 
 /* STORY 17.2 — THE THREAD. Turns are one conversation, newest at the bottom:

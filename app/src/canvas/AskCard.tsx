@@ -58,6 +58,7 @@ import { CardNamePill, type PillNameRules } from "./CardNamePill";
 import { createPortal } from "react-dom";
 import { PinWindow } from "./PinWindow";
 import type { CardLook } from "../map/looks";
+import { PagedText } from "../reading/PagedText";
 import { CardLookPicker } from "./CardLookPicker";
 import type { GroundAddResult } from "./useGround";
 
@@ -1353,11 +1354,14 @@ export function AskCard({
 
   // STORY 25-13 (ADR-0047) — THE FACE, RENDERED TWICE: the map's token and
   // the pin window's copy. The parameter is the FACE's own openness.
-  // (`_inWindow` earns its keep when this face pages like the reference's.)
-  const renderBody = (open: boolean, _inWindow = false) => (
+  const renderBody = (open: boolean, inWindow = false) => (
     <>
 
         {open ? (
+          // STORY 25-20 (the person: "remove the scroll") — THE THREAD PAGES
+          // like the token's reading: the turns' chips flow into pages and the
+          // flip reaches the next one without a scrollbox.
+          <PagedText anchor="card" fill={inWindow}>
           <div className="ask-card-thread">
             {/* STORY 17.5 — THE FORK'S THREAD: the carried prefix first, one
                 quiet divider, then the card's own turns. A missing parent
@@ -1449,6 +1453,7 @@ export function AskCard({
             {workingLine !== null && <AskWorkingLine line={workingLine} />}
 
           </div>
+          </PagedText>
         ) : smallTurn === null ? (
           <div className="ask-card-empty">{ASK_EMPTY_SENTENCE}</div>
         ) : (

@@ -677,8 +677,11 @@ describe("the fork's face: carried turns, ONE divider, own turns", () => {
         onForkTurn: async () => ({ ok: true }),
       }),
     );
-    // Two carried turns, one own turn: exactly one fork verb.
-    expect((html.match(/ask-turn-fork/g) ?? []).length).toBe(1);
+    // Two carried turns, one own turn: exactly one fork verb in the VISIBLE
+    // thread. (The paged text keeps one hidden measure of the same words —
+    // aria-hidden and invisible — so the count reads the visible flow.)
+    const visible = html.split('class="paged-measure"')[0];
+    expect((visible.match(/ask-turn-fork/g) ?? []).length).toBe(1);
   });
 
   test("a non-fork renders exactly its own turns and no fork furniture", () => {

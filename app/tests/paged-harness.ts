@@ -147,7 +147,10 @@ export function mountPagedText(
       const ref = element.props.ref as RefCell | null | undefined;
       if (ref === null || ref === undefined) return;
       const name = String(element.props.className ?? "");
-      if (name === "paged-flow") ref.current = { clientHeight: onePage };
+      // (The flow also wears a style: a short page hugs its content, story
+      // 25-20, so the stand-in carries the element's style bag.)
+      if (name === "paged-flow")
+        ref.current = { clientHeight: onePage, style: {} as Record<string, string> };
       else if (name === "paged-measure")
         ref.current = { scrollHeight: wholeText };
     });

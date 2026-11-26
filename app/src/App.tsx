@@ -4735,7 +4735,10 @@ function App() {
     groundHookupClaimRef.current = newWireClaim();
     setMenuAt(null);
     setGroundMenuAt(null);
-    setGroundIntent("file");
+    // STORY 25-20 (the person): a wire is asking "connect this to something
+    // new" — the menu arrives on the ASK (the file door is not even offered
+    // in the wire's restricted menu).
+    setGroundIntent("ask");
     setGroundAt({ x: at.x, y: at.y, hookup: from });
   }, []);
 

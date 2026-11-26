@@ -47,9 +47,19 @@ export function PagedText({
     if (flow === null || measure === null) return;
     const pageHeight = flow.clientHeight;
     if (pageHeight === 0) return;
+    // STORY 25-20 (the person: "fix any spacing issues") — A SHORT PAGE HUGS
+    // ITS CONTENT: the box is the page's height only when the words need it,
+    // so a one-sentence claim never wears three empty lines (which pushed the
+    // card's next chip out of sight).
+    const content = measure.scrollHeight;
+    if (content > 0 && content < pageHeight) {
+      flow.style.height = content + "px";
+    } else {
+      flow.style.height = "";
+    }
     // (The run's counting words are banned from surface code — so this is a
     // total, never a count.)
-    const total = Math.max(1, Math.ceil(measure.scrollHeight / pageHeight));
+    const total = Math.max(1, Math.ceil(content / pageHeight));
     setPages(total);
     setPage((at) => Math.min(at, total - 1));
   };
