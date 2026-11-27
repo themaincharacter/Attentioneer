@@ -5667,6 +5667,13 @@ body {
   letter-spacing: 0.03em;
   transform: scale(var(--pill-scale, 1));
   transform-origin: left bottom;
+  /* MEASURED (the zoom-lag bench, 2026-11-27): the counter-scale changes on
+     every zoom frame, and a transform change on an element the compositor does
+     not own forces the whole visible map to repaint — hundreds of milliseconds
+     per frame in the WebKit window. Keeping the pill on its own composited
+     layer makes the same change a compositor scale (no repaint), and the pill's
+     raster is held and reused while the gesture runs. */
+  will-change: transform;
   white-space: nowrap;
   /* A press on the name is a press on the handle: the grab cursor says the
      card can be moved by the words, not only by its body. STORY 16.22: a kind
@@ -6415,6 +6422,11 @@ body {
      moves it. */
   transform: translateY(-50%) scale(var(--verb-scale, 1));
   transform-origin: right center;
+  /* MEASURED (the zoom-lag bench, 2026-11-27): same as the name pill — the
+     strip's counter-scale changes per zoom frame, and owning its own
+     composited layer turns that change into a compositor scale instead of a
+     full repaint of the visible map. */
+  will-change: transform;
   /* STORY 24-13 (the person: "zooming in and out is jittery"): NO transition
      on the transform here. The counter-scale changes on EVERY zoom frame, and
      a transition restarts per frame — a rubbery lag against the cards. The

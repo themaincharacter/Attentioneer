@@ -417,26 +417,39 @@ export function CanvasPlane({
       // STORY 25-7 — THE FRAME BUDGET: the grid no longer repaints with the
       // camera (it rides the transform below — a composited scale, no paint),
       // and the shared scale is QUANTIZED so a slow glide changes it in
-      // visible-meaningful steps only. Both were per-frame work on every card
-      // and the whole plane — the dropped frames the person sees as jitter.
-      // (The counting words are banned from surface code — this is a scale.)
+      // visible-meaningful steps only. (The counting words are banned from
+      // surface code — this is a scale.) MEASURED (the zoom-lag bench,
+      // 2026-11-27): the shared scale's write is kept per frame (the pill and
+      // the verb strip ride their own composited layers now, so the change is
+      // a compositor scale, not a repaint), while the grid's fade write left
+      // this function entirely — it re-made the grid's whole pattern per frame
+      // and was the single most expensive write when zooming in from far out.
       const shared = Number(pillCounterScale(cam.zoom).toFixed(2));
       if (shared !== scaleShownRef.current) {
         scaleShownRef.current = shared;
         el.style.setProperty("--pill-scale", String(shared));
         el.style.setProperty("--verb-scale", String(shared));
       }
+      const chip = chipRef.current;
+      if (chip !== null) chip.textContent = zoomChipPercent(cam.zoom) + "%";
+    };
+
+    // The grid's fade (the hairline pattern's alpha) lands ONCE per gesture —
+    // at the settle. (The fade: a hairline pattern at a 6-7px pitch beats
+    // against the screen — the bench keeps its material at working pitches and
+    // goes quiet at the far ones.) It is an anti-beating rule for a pattern at
+    // REST: mid-gesture the pattern is moving anyway, and MEASURED (the
+    // zoom-lag bench, 2026-11-27) writing it per frame cost ~450ms per frame at
+    // far zoom because the pattern must be re-made whenever the fade moves. A
+    // pan settles too and writes nothing (its zoom did not move).
+    const paintGridFade = (): void => {
+      const cam = cameraRef.current;
       const fade = Math.round(Math.min(1, Math.max(0, (GRID * cam.zoom - 4) / 8)) * 20) / 20;
       const grid = gridRef.current;
       if (grid !== null && fade !== fadeShownRef.current) {
         fadeShownRef.current = fade;
         grid.style.setProperty("--grid-fade", String(fade));
       }
-      // (The fade: a hairline pattern at a 6-7px pitch beats against the
-      // screen — the bench keeps its material at working pitches and goes
-      // quiet at the far ones.)
-      const chip = chipRef.current;
-      if (chip !== null) chip.textContent = zoomChipPercent(cam.zoom) + "%";
     };
 
     const behavior: ZoomBehavior<HTMLDivElement, unknown> = d3zoom<
@@ -511,6 +524,8 @@ export function CanvasPlane({
         shownRef.current = landed;
         targetRef.current = landed;
         paint(landed);
+        // The settle is where the grid's fade lands (see paintGridFade above).
+        paintGridFade();
         intents.setTransform(landed);
         // The release ends the gesture: the chip clears. A programmatic camera
         // move (no sourceEvent) never narrated anything, so it clears nothing.
