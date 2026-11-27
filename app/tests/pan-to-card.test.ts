@@ -28,16 +28,20 @@ describe("the pan to the card (story 25-10)", () => {
     expect(APP).toContain("window.innerWidth / 2");
   });
 
-  test("the wheel's scale moves in steps so the raster holds (story 25-20)", () => {
-    // The reserve list's remedy for the raster catch-up: the shown scale
-    // steps about the pointer, so the compositor's raster holds between steps
-    // — a stable soft image instead of a flicker every frame. The settle
-    // still lands on the exact transform.
-    expect(PLANE).toContain("const step = 0.015;");
-    expect(PLANE).toContain("Math.round(t.k / step) * step");
+  test("the wheel is direct and its step is RELATIVE (story 25-22)", () => {
+    // The person: "laggy... especially zooming in from far out like 20%" —
+    // the glide behind the wheel WAS the lag (gone: the map tracks every
+    // tick directly), and the step is a ratio now (the same visual step at
+    // every zoom; an absolute step is a 7% jump at 20% — coarse exactly where
+    // it hurt most). The settle still lands on d3's exact transform.
+    expect(PLANE).toContain("const ratio = 1.015;");
+    expect(PLANE).not.toContain("requestAnimationFrame(tick)");
     // The step keeps the pointer's own world point under the pointer.
     expect(PLANE).toContain("const wx = (mx - t.x) / t.k;");
     expect(PLANE).toContain("target = { x: mx - k * wx, y: my - k * wy, zoom: k }");
+    // The wheel paints its target the same frame (no glide in between).
+    expect(PLANE).toContain("shownRef.current = target;");
+    expect(PLANE).toContain("paint(target);");
   });
 
   test("a programmatic move glides, and reduced motion takes the instant seat", () => {

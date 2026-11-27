@@ -23,7 +23,6 @@ import {
   type GestureMode,
 } from "./gates";
 import { pillCounterScale } from "./CardNamePill";
-import { glideToward } from "./useCamera";
 import type { SketchPoint } from "../map/sketches";
 import {
   DEFAULT_DRAW_TOOL,
@@ -295,7 +294,6 @@ export function CanvasPlane({
   // step; a pan and a pinch stay instant — the hand holds the content).
   const shownRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
   const targetRef = useRef<{ x: number; y: number; zoom: number } | null>(null);
-  const glideRef = useRef(0);
   const behaviorRef = useRef<ZoomBehavior<HTMLDivElement, unknown> | null>(null);
   const pressesRef = useRef<PlanePress[]>([]);
   const [lassoPath, setLassoPath] = useState<Point[] | null>(null);
@@ -440,20 +438,6 @@ export function CanvasPlane({
       const chip = chipRef.current;
       if (chip !== null) chip.textContent = zoomChipPercent(cam.zoom) + "%";
     };
-    const tick = () => {
-      glideRef.current = 0;
-      const shown = shownRef.current;
-      const target = targetRef.current;
-      if (shown === null || target === null) return;
-      const next = glideToward(shown, target, 0.32);
-      const arrived =
-        Math.abs(next.zoom - target.zoom) < target.zoom * 0.002 &&
-        Math.abs(next.x - target.x) < 0.5 &&
-        Math.abs(next.y - target.y) < 0.5;
-      shownRef.current = arrived ? target : next;
-      paint(shownRef.current);
-      if (!arrived) glideRef.current = requestAnimationFrame(tick);
-    };
 
     const behavior: ZoomBehavior<HTMLDivElement, unknown> = d3zoom<
       HTMLDivElement,
@@ -474,40 +458,35 @@ export function CanvasPlane({
         return !event.button;
       })
       .on("zoom.camera", (event: D3ZoomEvent<HTMLDivElement, unknown>) => {
-        // (see the paint/tick pair above)
+        // STORY 25-22 (the person: "laggy... especially zooming in from far
+        // out like 20%") — THE WHEEL IS DIRECT: the map tracks every tick
+        // with no easing behind it (the old glide WAS the lag), and the scale
+        // step is RELATIVE — the same visual step at every zoom (an absolute
+        // step is a 7% jump at 20%: coarse and steppy exactly where it hurt
+        // most). The step keeps the pointer's own world point under the
+        // pointer, and the gesture's settle still lands on d3's exact
+        // transform.
         const t: ZoomTransform = event.transform;
         const discrete =
           event.sourceEvent !== null &&
           event.sourceEvent !== undefined &&
           event.sourceEvent.type === "wheel";
-        // STORY 25-20 — THE SCALE STEP (the reserve list's remedy for the
-        // raster catch-up): during a wheel gesture the shown scale moves in
-        // STEPS about the pointer, so the compositor's raster HOLDS between
-        // steps — a stable soft image instead of a flicker every frame. The
-        // step keeps the pointer's own world point under the pointer, and the
-        // gesture's settle still lands on d3's exact transform.
         let target = { x: t.x, y: t.y, zoom: t.k };
         if (discrete && event.sourceEvent !== null) {
           const rect = el.getBoundingClientRect();
           const mx = event.sourceEvent.clientX - rect.left;
           const my = event.sourceEvent.clientY - rect.top;
-          const step = 0.015;
-          const rounded = Math.round(t.k / step) * step;
-          const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, rounded));
+          const ratio = 1.015;
+          const quantized =
+            Math.exp(Math.round(Math.log(t.k) / Math.log(ratio)) * Math.log(ratio));
+          const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, quantized));
           const wx = (mx - t.x) / t.k;
           const wy = (my - t.y) / t.k;
           target = { x: mx - k * wx, y: my - k * wy, zoom: k };
         }
         targetRef.current = target;
-        const shown = shownRef.current;
-        if (!discrete || shown === null) {
-          shownRef.current = target;
-          paint(target);
-          return;
-        }
-        if (glideRef.current === 0) {
-          glideRef.current = requestAnimationFrame(tick);
-        }
+        shownRef.current = target;
+        paint(target);
       })
       .on("start.cursor", (event: D3ZoomEvent<HTMLDivElement, unknown>) => {
         if (event.sourceEvent?.type === "mousedown") el.classList.add("dragging");
