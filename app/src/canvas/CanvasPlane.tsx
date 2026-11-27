@@ -414,24 +414,26 @@ export function CanvasPlane({
         inner.style.transform =
           "translate(" + cam.x + "px, " + cam.y + "px) scale(" + cam.zoom + ")";
       }
-      // STORY 25-7 — THE FRAME BUDGET: the grid no longer repaints with the
-      // camera (it rides the transform below — a composited scale, no paint),
-      // and the shared scale is QUANTIZED so a slow glide changes it in
-      // visible-meaningful steps only. (The counting words are banned from
-      // surface code — this is a scale.) MEASURED (the zoom-lag bench,
-      // 2026-11-27): the shared scale's write is kept per frame (the pill and
-      // the verb strip ride their own composited layers now, so the change is
-      // a compositor scale, not a repaint), while the grid's fade write left
-      // this function entirely — it re-made the grid's whole pattern per frame
-      // and was the single most expensive write when zooming in from far out.
-      const shared = Number(pillCounterScale(cam.zoom).toFixed(2));
-      if (shared !== scaleShownRef.current) {
-        scaleShownRef.current = shared;
-        el.style.setProperty("--pill-scale", String(shared));
-        el.style.setProperty("--verb-scale", String(shared));
-      }
+      // STORY 25-24 (the person's ruling) — THE KEYS WAIT FOR CLOSER ZOOM:
+      // below 40% the map is an overview and the card's buttons step aside
+      // (the names and the shapes stay); the class flips at the threshold and
+      // costs nothing the rest of the time.
+      el.classList.toggle("keys-hidden", cam.zoom < 0.4);
       const chip = chipRef.current;
       if (chip !== null) chip.textContent = zoomChipPercent(cam.zoom) + "%";
+    };
+
+    // STORY 25-24 (the person took the measured trade-off) — THE SHARED SCALE
+    // DEFERS TO THE SETTLE: mid-gesture the pills and the keys scale with the
+    // map (one compositor scale on their own layers — MEASURED 21-23ms at
+    // eight cards), and the counter-scale lands ONCE when the gesture settles.
+    // (The counting words are banned from surface code — this is a scale.)
+    const paintSharedScale = (): void => {
+      const shared = Number(pillCounterScale(cameraRef.current.zoom).toFixed(2));
+      if (shared === scaleShownRef.current) return;
+      scaleShownRef.current = shared;
+      el.style.setProperty("--pill-scale", String(shared));
+      el.style.setProperty("--verb-scale", String(shared));
     };
 
     // The grid's fade (the hairline pattern's alpha) lands ONCE per gesture —
@@ -526,6 +528,7 @@ export function CanvasPlane({
         paint(landed);
         // The settle is where the grid's fade lands (see paintGridFade above).
         paintGridFade();
+      paintSharedScale();
         intents.setTransform(landed);
         // The release ends the gesture: the chip clears. A programmatic camera
         // move (no sourceEvent) never narrated anything, so it clears nothing.

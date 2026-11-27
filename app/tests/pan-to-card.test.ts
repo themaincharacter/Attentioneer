@@ -12,6 +12,10 @@ const PLANE = readFileSync(
   "utf8",
 );
 const APP = readFileSync(join(import.meta.dir, "../src/App.tsx"), "utf8");
+const CSS = readFileSync(
+  join(import.meta.dir, "../src/canvas/canvas.css"),
+  "utf8",
+);
 
 describe("the pan to the card (story 25-10)", () => {
   test("the aim is the grown card's middle (the three families share one box)", () => {
@@ -42,6 +46,18 @@ describe("the pan to the card (story 25-10)", () => {
     // The wheel paints its target the same frame (no glide in between).
     expect(PLANE).toContain("shownRef.current = target;");
     expect(PLANE).toContain("paint(target);");
+  });
+
+  test("the pills defer and snap at settle; the keys wait for 40% (story 25-24)", () => {
+    // The person took the measured trade-off: the shared scale lands ONCE at
+    // the settle (mid-gesture the pills scale with the map on their own
+    // composited layers), and below 40% the card's buttons step aside.
+    expect(PLANE).toContain("const paintSharedScale = (): void => {");
+    expect(PLANE).toContain("paintSharedScale();");
+    expect(PLANE).toContain('el.classList.toggle("keys-hidden", cam.zoom < 0.4)');
+    // The frame's per-tick writes are transform + chip only.
+    expect(CSS).toContain(".plane.keys-hidden .ground-actions");
+    expect(CSS).toContain(".plane.keys-hidden .ground-link-handle");
   });
 
   test("a programmatic move glides, and reduced motion takes the instant seat", () => {

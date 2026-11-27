@@ -10148,3 +10148,15 @@ body.wiring .session-card-actions {
   font-size: 11px;
   color: var(--ink-soft);
 }
+
+
+/* STORY 25-24 (the person's ruling) — BELOW 40% THE MAP IS AN OVERVIEW: the
+   card's buttons step aside (the names and the shapes stay) and the strip's
+   own opacity transition carries the step. */
+.plane.keys-hidden .ground-actions,
+.plane.keys-hidden .ask-card-actions,
+.plane.keys-hidden .session-card-actions,
+.plane.keys-hidden .ground-link-handle {
+  opacity: 0;
+  pointer-events: none;
+}
