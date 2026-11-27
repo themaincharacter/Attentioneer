@@ -5735,7 +5735,6 @@ function App() {
             workspacePath={workspace.path}
             onNarrate={narrate}
             interactionMode={gestureMode}
-            pageLines={cardPreference.pageLines}
             looks={cardLooks}
             onSetLook={onSetLook}
             previewLines={readingPreference.previewLines}

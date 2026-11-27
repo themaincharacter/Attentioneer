@@ -58,7 +58,6 @@ import { CardNamePill, type PillNameRules } from "./CardNamePill";
 import { createPortal } from "react-dom";
 import { PinWindow } from "./PinWindow";
 import type { CardLook } from "../map/looks";
-import { PagedText } from "../reading/PagedText";
 import { CardLookPicker } from "./CardLookPicker";
 import type { GroundAddResult } from "./useGround";
 
@@ -1349,19 +1348,22 @@ export function AskCard({
       : pendingQuestion !== null && pending !== null
         ? pending.ending
         : undefined;
-  const smallFolded =
-    !open && smallTurn !== null && previewOverflows(smallTurn.text, previewLines);
-
   // STORY 25-13 (ADR-0047) — THE FACE, RENDERED TWICE: the map's token and
-  // the pin window's copy. The parameter is the FACE's own openness.
-  const renderBody = (open: boolean, inWindow = false) => (
+  // the pin window's copy. The parameter is the FACE's own openness (the
+  // window draws the expanded face, so its copy folds nothing away).
+  const renderBody = (open: boolean) => {
+    // Whether THIS face folds anything away (the fade and the one quiet verb
+    // are drawn below): only a small face, and only past its stated lines.
+    const smallFolded =
+      !open && smallTurn !== null && previewOverflows(smallTurn.text, previewLines);
+    return (
     <>
 
         {open ? (
-          // STORY 25-20 (the person: "remove the scroll") — THE THREAD PAGES
-          // like the token's reading: the turns' chips flow into pages and the
-          // flip reaches the next one without a scrollbox.
-          <PagedText fill={inWindow}>
+          // The thread is one scrollbox's content: the turns read top to
+          // bottom and the expanded body scrolls them. The words carry the
+          // one appear (the ink settle), keyed by the face.
+          <div className="ink-settle" key={open ? "open" : "small"}>
           <div className="ask-card-thread">
             {/* STORY 17.5 — THE FORK'S THREAD: the carried prefix first, one
                 quiet divider, then the card's own turns. A missing parent
@@ -1453,7 +1455,7 @@ export function AskCard({
             {workingLine !== null && <AskWorkingLine line={workingLine} />}
 
           </div>
-          </PagedText>
+          </div>
         ) : smallTurn === null ? (
           <div className="ask-card-empty">{ASK_EMPTY_SENTENCE}</div>
         ) : (
@@ -1481,9 +1483,9 @@ export function AskCard({
             </button>
           </div>
         )}
-      
     </>
-  );
+    );
+  };
 
   // STORY 25-18 — THE WORN FRAME (the gear's choice overrides the state's).
   const worn = look?.frame ?? "default";
@@ -1588,7 +1590,7 @@ export function AskCard({
         </button>
       )}
       <div className="ask-card-body" ref={bodyRef} onScroll={trackScroll}>
-        {renderBody(open, false)}
+        {renderBody(open)}
       </div>
       {/* STORY 16.27 — THE HONEST SENTENCES STAND OUTSIDE THE THREAD. Story
           17.7b's two facts and 17.11's no-card line describe the turn that just
@@ -1784,7 +1786,7 @@ export function AskCard({
       {pinned &&
         createPortal(
           <PinWindow name={ask.name} onClose={() => onPin?.()}>
-            <div className="ask-card-body">{renderBody(true, true)}</div>
+            <div className="ask-card-body">{renderBody(true)}</div>
           </PinWindow>,
           document.body,
         )}

@@ -8,25 +8,16 @@
  * invents its own clamp. The config key lives in lib/appConfig.ts; the rows
  * are canvas/SettingsPanel.tsx's Cards fold.
  *
- * THE FOUR KNOBS: how many lines a token's page holds (the person's ruling:
- * four, with three and five beside it), how boldly the frames are drawn, how
- * quickly the ink settle lands, and the three VOICE STACKS (the fonts the
- * hand, the press and the draft read in — system stacks only, the hard
- * constraint: no webfont is ever fetched).
+ * THE THREE KNOBS: how boldly the frames are drawn, how quickly the ink
+ * settle lands, and the three VOICE STACKS (the fonts the hand, the press and
+ * the draft read in — system stacks only, the hard constraint: no webfont is
+ * ever fetched). (The reading's crop count lives in the Reading section,
+ * lib/readingPreference.ts — it is the fold's stated threshold, not a look.)
  *
  * NOTHING here counts, scores or nudges; every value is the person's own
  * statement about how their cards should look. PROVISIONAL (25-14): every
  * default and bound in this file.
  */
-
-/** The token's page holds this many lines until the person says otherwise. */
-export const PAGE_LINES_DEFAULT = 4;
-
-/** The smallest page (a page has to carry a sentence). */
-export const PAGE_LINES_MIN = 3;
-
-/** The largest page (beyond this it is a wall again). */
-export const PAGE_LINES_MAX = 5;
 
 /** How boldly the frames are drawn. */
 export type FrameWeight = "thin" | "medium" | "thick";
@@ -36,8 +27,6 @@ export type SettleSpeed = "quick" | "gentle" | "slow";
 
 /** The person's four statements about their cards. */
 export interface CardPreference {
-  /** Lines on a token's page (the window's page fills its box regardless). */
-  readonly pageLines: number;
   /** The frames' border weight. */
   readonly frameWeight: FrameWeight;
   /** The ink settle's speed. */
@@ -59,7 +48,6 @@ export const DEFAULT_VOICE_DRAFT =
 
 /** What a program that never read the config uses. */
 export const DEFAULT_CARD_PREFERENCE: CardPreference = {
-  pageLines: PAGE_LINES_DEFAULT,
   frameWeight: "medium",
   settleSpeed: "gentle",
   voiceHand: DEFAULT_VOICE_HAND,
@@ -80,19 +68,6 @@ export const SETTLE_MS: Record<SettleSpeed, string> = {
   gentle: "260ms",
   slow: "420ms",
 };
-
-/** One page's stated count, read through the bounds. PURE. */
-export function boundedPageLines(value: unknown): number {
-  const raw =
-    typeof value === "number"
-      ? value
-      : typeof value === "string" && value.trim() !== ""
-        ? Number(value)
-        : Number.NaN;
-  if (!Number.isFinite(raw)) return PAGE_LINES_DEFAULT;
-  const whole = Math.round(raw);
-  return Math.min(PAGE_LINES_MAX, Math.max(PAGE_LINES_MIN, whole));
-}
 
 /** One of a bounded set, or the default. PURE. */
 export function oneOf<T extends string>(
@@ -120,7 +95,6 @@ export function readCardPreference(value: unknown): CardPreference {
   }
   const record = value as Record<string, unknown>;
   return {
-    pageLines: boundedPageLines(record.pageLines),
     frameWeight: oneOf(
       record.frameWeight,
       ["thin", "medium", "thick"] as const,
@@ -139,7 +113,6 @@ export function readCardPreference(value: unknown): CardPreference {
 
 /** The exact object written to the config. PURE. */
 export function storedCardPreference(preference: CardPreference): {
-  pageLines: number;
   frameWeight: FrameWeight;
   settleSpeed: SettleSpeed;
   voiceHand: string;
@@ -147,7 +120,6 @@ export function storedCardPreference(preference: CardPreference): {
   voiceDraft: string;
 } {
   return readCardPreference(preference) as {
-    pageLines: number;
     frameWeight: FrameWeight;
     settleSpeed: SettleSpeed;
     voiceHand: string;

@@ -6,16 +6,25 @@ const CSS = readFileSync(
   join(import.meta.dir, "../src/canvas/canvas.css"),
   "utf8",
 );
-const PAGED = readFileSync(
-  join(import.meta.dir, "../src/reading/PagedText.tsx"),
+const LAYER = readFileSync(
+  join(import.meta.dir, "../src/canvas/GroundLayer.tsx"),
+  "utf8",
+);
+const ASK = readFileSync(
+  join(import.meta.dir, "../src/canvas/AskCard.tsx"),
   "utf8",
 );
 
 describe("the silent ink (story 25-3)", () => {
-  test("the arriving page carries the settle, and reduced motion removes it", () => {
-    // The wrapper is keyed by the page: one remount, one appearance, then the
-    // box is completely still.
-    expect(PAGED).toContain('className="ink-settle" key={page}');
+  test("the arriving words carry the settle, and reduced motion removes it", () => {
+    // The face's words are keyed by the face: one remount, one appearance,
+    // then the box is completely still.
+    expect(LAYER).toContain(
+      '<div className="ink-settle" key={open ? "open" : "small"}>',
+    );
+    expect(ASK).toContain(
+      '<div className="ink-settle" key={open ? "open" : "small"}>',
+    );
     const block = CSS.slice(CSS.indexOf(".ink-settle"));
     expect(block).toContain("animation: ink-appear");
     const reduced = block.slice(block.indexOf("@media (prefers-reduced-motion: reduce)"));

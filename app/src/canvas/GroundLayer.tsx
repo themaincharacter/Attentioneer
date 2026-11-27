@@ -28,6 +28,7 @@ import {
   isFileReading,
   pageHost,
   previewOverflows,
+  previewText,
   READING_PREVIEW_LINES,
   readingAbsolutePath,
   readingExtract,
@@ -48,7 +49,6 @@ import type { WorkingChannel } from "./workingRef";
 import { epistemicState, frameFor } from "../reading/frames";
 import type { CardLook } from "../map/looks";
 import { CardLookPicker } from "./CardLookPicker";
-import { PagedText } from "../reading/PagedText";
 import {
   IconAsk,
   IconDone,
@@ -937,8 +937,6 @@ interface GroundLayerProps {
    * nothing else.
    */
   onCenter?: (at: Point) => void;
-  /** STORY 25-14: a token's stated page size (Settings states it). */
-  pageLines?: number;
   /** STORY 25-17: the cards' own looks (the gear's picker writes them). */
   looks?: Readonly<Record<string, CardLook>>;
   onSetLook?: (look: CardLook) => void;
@@ -1016,7 +1014,6 @@ export function GroundLayer({
   drag,
   found = null,
   onCenter,
-  pageLines = 4,
   looks = {},
   onSetLook,
 }: GroundLayerProps) {
@@ -1460,7 +1457,6 @@ export function GroundLayer({
           onCreateFromLink={onCreateFromLink}
           workspacePath={workspacePath}
           onNarrate={onNarrate}
-          pageLines={pageLines}
           previewLines={previewLines}
           noteLines={noteLines}
           drag={drag}
@@ -1995,7 +1991,6 @@ function GroundCard({
   onNarrate,
   previewLines,
   noteLines,
-  pageLines = 4,
   sourceNames,
   drag,
 }: {
@@ -2084,8 +2079,6 @@ function GroundCard({
   /** STORY 17: the stated fold threshold, already bounded (preview + note). */
   previewLines: number;
   noteLines: number;
-  /** STORY 25-14: a token's stated page size (Settings states it). */
-  pageLines?: number;
   /** STORY 25-11 (ADR-0047): the pin keeps the card's face open in a window. */
   pinned?: boolean;
   onPin?: () => void;
@@ -2489,14 +2482,11 @@ function GroundCard({
   // reading. The small face crops it with the SAME pure helper; the expanded
   // face shows every line the file holds.
   const shownNote = note === undefined || note === "" ? null : note;
-  // STORY 17 (shortlist items 7–9): the small face is cropped at the person's
-  // STATED threshold, and the fold's fade + "more" are drawn only when
-  // something is actually folded away. The expanded face is the stored text
-  // itself, untouched. Neither path reads anything.
-  // STORY 25-2 (ADR-0046): the pages ARE the crop now. The reading renders
-  // WHOLE and the PagedText cuts it into pages at the person's stated line
-  // count (previewLines) — the flip replaces both the clamp and the fold.
-  const bodyText = shownText;
+  // STORY 17 (shortlist items 7–9): the small face is a CROP of the stored
+  // text at the person's STATED threshold and the expanded face is the stored
+  // text itself. The crop is chosen where the face is drawn (renderBody reads
+  // its own openness), so the pin window's copy is always the expanded face.
+  // Neither path reads anything.
   // STORY 24-6 (ADR-0043) — THE CURATOR'S GLANCE, read from the card's own
   // text: the claim is the face, and the three named fields ride ONE
   // disclosure. Any other shape answers null and renders verbatim as it always
@@ -2505,15 +2495,6 @@ function GroundCard({
     reading !== null && reading.form === "distilled" && shownText !== null
       ? parseDistilledCardText(shownText)
       : null;
-  // A note and a reading fold independently (each has its own stated count),
-  // and either one puts the card's ONE verb on the face.
-  const noteFolded =
-    shownNote !== null && !open && previewOverflows(shownNote, noteLines);
-  // STORY 25-2 (ADR-0046): the reading PAGES now — the pages are the crop and
-  // the flip is the fold. The fold stays for the note alone (its 2-line
-  // marginalia is a different thing).
-  const readingFolded = false;
-  const folded = noteFolded || readingFolded;
   // STORY 16.14: the page's title is its "what this is" line; the image is the
   // card's own line above the reading (no image, no line). Both are copies
   // read from the map folder — nothing here fetches, on open or ever.
@@ -2534,7 +2515,7 @@ function GroundCard({
     needsLine !== null && (imageReading ? !imageGone : state !== "unread");
   // STORY 16.13: when the body carries the absence line, the footer does not
   // repeat a state word that would claim a kept copy which is not on disk.
-  const showStateWord = word !== null && bodyText !== null;
+  const showStateWord = word !== null && shownText !== null;
   // Story 16.12: a selection has no source file, so the FILE verbs (refresh,
   // re-point, read more) have nothing to act on; its bytes are already here.
   const fileReading = reading !== null && isFileReading(reading);
@@ -2819,7 +2800,27 @@ function GroundCard({
   // token (open or not) and once inside the pin window (always open). The
   // parameter is the FACE's own openness; the state below is shared by both
   // copies because there is only one card.
-  const renderBody = (open: boolean, inWindow = false) => (
+  const renderBody = (open: boolean) => {
+    // The face's own text: the SMALL face is the CROP — the pure
+    // `previewText` helper at the person's stated count — and the expanded
+    // face is the stored text itself. The pin window draws the expanded face,
+    // so its copy is always whole.
+    const bodyText =
+      shownText === null
+        ? null
+        : open
+          ? shownText
+          : previewText(shownText, previewLines);
+    // A note and a reading fold independently (each has its own stated
+    // count), and either one puts the card's ONE verb on the face. The fold
+    // is a SMALL face's alone — the expanded face, and the window that shows
+    // it, fold nothing away.
+    const noteFolded =
+      shownNote !== null && !open && previewOverflows(shownNote, noteLines);
+    const readingFolded =
+      shownText !== null && !open && previewOverflows(shownText, previewLines);
+    const folded = noteFolded || readingFolded;
+    return (
     <>
         {/* STORY 20.2 (PROVISIONAL) — THE EXPLORER: a quiet block on an
             EXPANDED project card, ABOVE the kept reading. It is live
@@ -2946,7 +2947,7 @@ function GroundCard({
             // it rests on, what it does not cover and the uncertainty ride ONE
             // disclosure on the expanded face (the ask card's shape). The raw
             // reply stays one verb away, as it always was.
-            <PagedText key={open ? "open" : "small"} fill={inWindow} linesPerPage={pageLines}>
+            <div className="ink-settle" key={open ? "open" : "small"}>
             <div className="ground-reading" ref={readingRef}>
               <div className="ground-distilled-claim">
                 <GroundReadingText text={distilledGlance.claim} open={open} />
@@ -2970,13 +2971,13 @@ function GroundCard({
                 </details>
               )}
             </div>
-            </PagedText>
+            </div>
           ) : (
-            <PagedText key={open ? "open" : "small"} fill={inWindow} linesPerPage={pageLines}>
+            <div className="ink-settle" key={open ? "open" : "small"}>
               <div className="ground-reading" ref={readingRef}>
                 <GroundReadingText text={bodyText} open={open} />
               </div>
-            </PagedText>
+            </div>
           )
         ) : showNeeds && needsLine !== null ? (
           // STORY 16.15: an image or a video has no reading and never pretends
@@ -3021,14 +3022,15 @@ function GroundCard({
           />
         )}
     </>
-  );
+    );
+  };
 
   // STORY 25-17 — THE WORN FRAME: the person's choice overrides the state's
   // edge; "plain" wears no frame at all and "default" keeps the state's own.
   const worn = look?.frame ?? "default";
   const frameClass =
     worn === "default"
-      ? frameFor(epistemicState({ absentWords: bodyText === null }))
+      ? frameFor(epistemicState({ absentWords: shownText === null }))
       : worn === "plain"
         ? ""
         : `frame-${worn}`;
@@ -3100,7 +3102,7 @@ function GroundCard({
         className={`ground-body${open ? "" : " ground-body-collapsed"}`}
         ref={bodyRef}
       >
-        {renderBody(open, false)}
+        {renderBody(open)}
       </div>
       <div className="ground-footer">
         {provenance !== null && (
@@ -3354,7 +3356,7 @@ function GroundCard({
       {pinned &&
         createPortal(
           <PinWindow name={reference.name} onClose={() => onPin?.()}>
-            <div className="ground-body">{renderBody(true, true)}</div>
+            <div className="ground-body">{renderBody(true)}</div>
           </PinWindow>,
           document.body,
         )}

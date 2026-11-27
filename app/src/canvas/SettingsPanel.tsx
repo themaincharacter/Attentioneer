@@ -430,11 +430,11 @@ function TurnDefaults({
 }
 
 /**
- * CARDS — STORY 25-14 (ADR-0047's settings): the person's four knobs. The
- * token's page size (their ruling: four, with three and five beside it), the
+ * CARDS — STORY 25-14 (ADR-0047's settings): the person's three knobs. The
  * frames' weight, the ink settle's speed, and the three VOICE STACKS — the
  * fonts the hand, the press and the draft read in. System stacks only: the
- * hard constraint stands, and no webfont is ever fetched.
+ * hard constraint stands, and no webfont is ever fetched. (The reading's crop
+ * count is the READING section's, below — the fold's stated threshold.)
  *
  * Every control writes through the config's one queued merge on the "keep"
  * press, and what is shown after a save is what LANDED. PROVISIONAL: the
@@ -477,7 +477,7 @@ function CardsFold({ onCardsChanged }: { onCardsChanged?: () => void }) {
 
   const choice = <T extends string | number>(
     label: string,
-    key: "pageLines" | "frameWeight" | "settleSpeed",
+    key: "frameWeight" | "settleSpeed",
     options: readonly T[],
     words: Readonly<Record<string, string>>,
   ) => (
@@ -529,13 +529,13 @@ function CardsFold({ onCardsChanged }: { onCardsChanged?: () => void }) {
   return (
     <div className="settings-block">
       <p className="settings-prose">
-        How the cards look and read. A token's page holds the lines you pick
-        here; a pinned window grows its page with the window. The frames' weight
-        draws every card's edge, and the ink settle is how a page's words land.
+        How the cards look and read. A token's reading crops at the lines the
+        Reading section states, and its fade ends in one quiet verb; a pinned
+        window shows the whole reading, scrolled. The frames' weight draws
+        every card's edge, and the ink settle is how a card's words land.
         The three stacks are the fonts your words, the agent's words and the
         words of absence read in — system fonts only.
       </p>
-      {choice("page lines", "pageLines", [3, 4, 5] as const, {})}
       {choice("frames", "frameWeight", ["thin", "medium", "thick"] as const, {})}
       {choice(
         "ink settle",

@@ -3,11 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { SettingsPanel } from "../src/canvas/SettingsPanel";
 import {
-  boundedPageLines,
   DEFAULT_CARD_PREFERENCE,
   FRAME_WEIGHT_PX,
   oneOf,
-  PAGE_LINES_DEFAULT,
   readCardPreference,
   SETTLE_MS,
   storedCardPreference,
@@ -19,23 +17,12 @@ import { join } from "node:path";
 const APP = readFileSync(join(import.meta.dir, "../src/App.tsx"), "utf8");
 
 describe("the cards' stated knobs (story 25-14)", () => {
-  test("a page holds three, four or five lines — and four is the ruling", () => {
-    expect(PAGE_LINES_DEFAULT).toBe(4);
-    expect(boundedPageLines(3)).toBe(3);
-    expect(boundedPageLines(5)).toBe(5);
-    expect(boundedPageLines(2)).toBe(3);
-    expect(boundedPageLines(99)).toBe(5);
-    expect(boundedPageLines("four")).toBe(4);
-  });
-
   test("each knob stands alone and a hand-edited config is data", () => {
     const read = readCardPreference({
-      pageLines: 5,
       frameWeight: "thick",
       settleSpeed: "slow",
       voiceHand: "Georgia, serif",
     });
-    expect(read.pageLines).toBe(5);
     expect(read.frameWeight).toBe("thick");
     expect(read.settleSpeed).toBe("slow");
     // The person's stack is their words; the ones they did not touch keep
@@ -50,10 +37,8 @@ describe("the cards' stated knobs (story 25-14)", () => {
   test("what is stored is bounded, field by field", () => {
     const stored = storedCardPreference({
       ...DEFAULT_CARD_PREFERENCE,
-      pageLines: 99,
       frameWeight: "nope" as never,
     });
-    expect(stored.pageLines).toBe(5);
     expect(stored.frameWeight).toBe("medium");
   });
 
@@ -74,7 +59,7 @@ describe("the cards' stated knobs (story 25-14)", () => {
     expect(SETTLE_MS.quick).toBe("140ms");
   });
 
-  test("the Cards section carries the four knobs and the keep press", () => {
+  test("the Cards section carries the three knobs and the keep press", () => {
     const html = renderToStaticMarkup(
       createElement(SettingsPanel, {
         section: "cards",
@@ -89,7 +74,6 @@ describe("the cards' stated knobs (story 25-14)", () => {
       "utf8",
     );
     expect(PANEL).toContain("function CardsFold(");
-    expect(PANEL).toContain('choice("page lines"');
     expect(PANEL).toContain('choice("frames"');
     expect(PANEL).toContain('"ink settle"');
     expect(PANEL).toContain('stack("your words"');

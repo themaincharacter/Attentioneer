@@ -90,7 +90,7 @@ function cssRule(selector: string): string {
 
 function reduceBlock(): string {
   // STORY 25-2: the gesture layer's block is found by its OWN selectors — the
-  // sheet may carry other reduced-motion blocks after it now (the paged flip,
+  // sheet may carry other reduced-motion blocks after it now (the ink settle,
   // the working signal), so "the last one" no longer names it.
   const marker = "@media (prefers-reduced-motion: reduce)";
   const starts: number[] = [];

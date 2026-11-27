@@ -54,7 +54,7 @@ describe("the pin window (story 25-11)", () => {
     expect(LAYER).toContain("togglePin");
   });
 
-  test("the corners resize the box and the page grows with it", () => {
+  test("the corners resize the box, and the body scrolls the face inside", () => {
     const html = renderToStaticMarkup(
       createElement(
         PinWindow,
@@ -66,41 +66,37 @@ describe("the pin window (story 25-11)", () => {
     for (const corner of ["nw", "ne", "sw", "se"]) {
       expect(html).toContain('class="pin-corner pin-corner-' + corner + '"');
     }
-    // THE PERSON'S RULING: the page fills the window's box — "the big point
-    // of a resize would be to get more lines in view" — and re-counts when
-    // the box changes.
+    // THE PERSON'S RULING: a bigger window shows more of the face at once —
+    // the window's body is the expanded face's own scrollbox (the fill page
+    // went with the paging).
     const PW = readFileSync(
       join(import.meta.dir, "../src/canvas/PinWindow.tsx"),
       "utf8",
     );
     expect(PW).toContain("onCornerDown");
-    const PAGED = readFileSync(
-      join(import.meta.dir, "../src/reading/PagedText.tsx"),
-      "utf8",
-    );
-    expect(PAGED).toContain("fill?: boolean");
-    expect(PAGED).toContain("ResizeObserver");
-    // Only the window's copy fills; the token keeps the four-line rule.
-    expect(LAYER).toContain("renderBody(open, false)");
-    expect(LAYER).toContain("renderBody(true, true)");
-    expect(LAYER).toContain("fill={inWindow}");
+    expect(CSS).toContain(".pin-window-body .ground-body,");
+    expect(CSS).toContain(".pin-window-body .ask-card-body {");
+    // The window draws the EXPANDED face (whole, scrolled); the token keeps
+    // the crop and the fold.
+    expect(LAYER).toContain("renderBody(open)");
+    expect(LAYER).toContain("renderBody(true)");
   });
 
   test("every card family carries the pin (story 25-13)", () => {
     // The ask and session footers pin beside their open verb, and each
     // family's window shows its OWN face (the renderBody seam).
-    for (const [file, body, name] of [
-      ["AskCard.tsx", "ask-card-body", "ask.name"],
-      ["SessionCard.tsx", "session-card-body", "session.name"],
+    for (const [file, body, name, onMap, inWindow] of [
+      ["AskCard.tsx", "ask-card-body", "ask.name", "renderBody(open)", "renderBody(true)"],
+      ["SessionCard.tsx", "session-card-body", "session.name", "renderBody(open, false)", "renderBody(true, true)"],
     ] as const) {
       const src = readFileSync(
         join(import.meta.dir, "../src/canvas/" + file),
         "utf8",
       );
       expect(src).toContain("const renderBody = (open: boolean");
-      expect(src).toContain("renderBody(open, false)");
-      expect(src).toContain("renderBody(true, true)");
-      expect(src).toContain('<div className="' + body + '">{renderBody(true, true)}</div>');
+      expect(src).toContain(onMap);
+      expect(src).toContain(inWindow);
+      expect(src).toContain('<div className="' + body + '">{' + inWindow + '}</div>');
       expect(src).toContain("<PinWindow name={" + name + "}");
       expect(src).toContain('{pinned ? "unpin" : "pin"}');
     }
