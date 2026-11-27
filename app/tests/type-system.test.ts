@@ -422,10 +422,12 @@ describe("the small card: the reading pages, and the fold is the note's alone", 
     expect(paged.cue).toContain('class="paged-cue verb-key"');
     expect(paged.cue).toContain("1 / 4 ▼");
     expect(paged.cue).toContain('aria-label="page 1 of 4, next page"');
-    // The press turns ONE page (view state): the text itself never moves.
+    // The press turns ONE page (view state): the flow SLIDES one page-height
+    // (story 25-21 — the page is a viewport over the words' own shape, a
+    // scroll that shows its position), and the words never move.
     paged.flip();
     expect(paged.cue).toContain("2 / 4 ▼");
-    expect(paged.html).toContain("--page-at:1");
+    expect(paged.html).toContain("translateY(-100%)");
     expect(paged.html).toContain("line 10");
     // and the pages wrap, one press at a time.
     paged.flip();

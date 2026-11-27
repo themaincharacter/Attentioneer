@@ -68,10 +68,10 @@ type EffectSlot = {
 export type PagedMount = {
   /** The mounted tree's markup, refreshed after every flip. */
   html: string;
-  /** The flow's own inline styles: the page-column seam the component writes. */
+  /** The flow's own inline styles (the words' own shape; the flip slides it). */
   flowStyle: Record<string, string>;
-  /** The hidden copy's inline styles: the measurement's own width. */
-  measureStyle: Record<string, string>;
+  /** The view's own inline styles: the page window's height seam. */
+  viewStyle: Record<string, string>;
   /** The cue button's own markup past one page; null when the content fits. */
   cue: string | null;
   /** Press the cue: advance one page (wrapping around), view state only. */
@@ -87,7 +87,7 @@ export function mountPagedText(
   // The two style bags are STABLE across renders: the component writes its page
   // seam into them, and the mount hands them back out for the pin.
   const flowStyle: Record<string, string> = {};
-  const measureStyle: Record<string, string> = {};
+  const viewStyle: Record<string, string> = {};
   const internals = (
     React as unknown as {
       __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: {
@@ -158,20 +158,18 @@ export function mountPagedText(
       const ref = element.props.ref as RefCell | null | undefined;
       if (ref === null || ref === undefined) return;
       const name = String(element.props.className ?? "");
-      // (The flow also wears a style: a short page hugs its content, story
-      // 25-20, and the page-column width is written beside it — so the
-      // stand-ins carry the stable style bags, and the box carries its width.)
-      if (name === "paged-flow")
+      // STORY 25-21: the seam is the VIEW (the page's height) and the FLOW
+      // (the words' own height) — the vertical viewport. The stand-ins carry
+      // stable style bags (a short page hugs its content, story 25-20).
+      if (name === "paged-view" || name === "paged-view paged-fill")
         ref.current = {
           clientHeight: onePage,
-          clientWidth: PAGE_BOX_WIDTH,
-          style: flowStyle,
+          style: viewStyle,
         };
-      else if (name === "paged-measure")
+      else if (name === "paged-flow")
         ref.current = {
           scrollHeight: wholeText,
-          style: measureStyle,
-          children: [{ offsetTop: 0, offsetHeight: wholeText }],
+          style: flowStyle,
         };
     });
   }
@@ -234,7 +232,7 @@ export function mountPagedText(
     html: "",
     cue: null,
     flowStyle,
-    measureStyle,
+    viewStyle,
     flip() {
       if (settled === null) throw new Error("the paged text is not mounted");
       const button = cueButton(settled);

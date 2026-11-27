@@ -1,103 +1,63 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { mountPagedText } from "./paged-harness";
-import { wordsPageTotal } from "../src/reading/PagedText";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-const CSS = readFileSync(
-  join(import.meta.dir, "../src/canvas/canvas.css"),
-  "utf8",
-);
 const PAGED = readFileSync(
   join(import.meta.dir, "../src/reading/PagedText.tsx"),
   "utf8",
 );
+const CSS = readFileSync(
+  join(import.meta.dir, "../src/canvas/canvas.css"),
+  "utf8",
+);
 
-const WORDS = [
-  "the first line of the stored words",
-  "the second line of the stored words",
-  "the third line of the stored words",
-  "the fourth line of the stored words",
-  "the fifth line of the stored words",
-  "the sixth line of the stored words",
-].join("\n");
+const LONG =
+  "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10";
 
-/**
- * STORY 25-20 (the person: "I don't see any text anymore") — THE PAGE COLUMN.
- * The flow's pages ARE its columns, so a column must be exactly one page wide:
- * the words then break where the pages break, and the flip reaches them.
- */
-describe("the page column is the page box's own width", () => {
-  test("the flow writes its measured width as the column width", () => {
-    // A column width takes no percentage. Written from the box's own measure,
-    // every column is one page wide and the thread fragments at page edges.
-    const paged = mountPagedText(
-      createElement("div", { className: "ground-reading" }, WORDS),
-      2,
+describe("the paging is a viewport (story 25-21)", () => {
+  test("the flow slides one page-height per flip — a scroll that shows its position", () => {
+    const mount = mountPagedText(
+      createElement("div", { className: "ground-reading" }, LONG),
+      3,
     );
-    expect(paged.flowStyle.columnWidth).toBe("240px");
+    expect(mount.cue).toContain("1 / 4");
+    mount.flip();
+    expect(mount.html).toContain("translateY(-100%)");
+    mount.flip();
+    expect(mount.html).toContain("translateY(-200%)");
+    // The words themselves are never rewritten or re-laid-out.
+    expect(mount.html).toContain("line 10");
   });
 
-  test("the hidden copy wraps where the pages wrap", () => {
-    // The total is ONE division — the hidden copy's height over one page. A
-    // copy wrapped at any other width counts other words than the columns
-    // hold, and the division would name pages that cannot be reached.
-    const paged = mountPagedText(
-      createElement("div", { className: "ask-card-thread" }, WORDS),
-      2,
-    );
-    expect(paged.measureStyle.width).toBe("240px");
-    // Six lines at two to a page: the division still reads three.
-    expect(paged.cue).toContain("1 / 3 ▼");
+  test("the page total counts the WORDS' true end — an empty tail buys no page", () => {
+    // The words' painted end is the total's numerator (a trailing margin or an
+    // unpainted cell must not buy a whole empty page — the person's gif).
+    expect(PAGED).toContain("paintedWordsEnd");
+    expect(PAGED).toContain("wordsEnd > 0 ? wordsEnd : flow.scrollHeight");
+    // The hug floors at the words: it can never clip its own text away.
+    expect(PAGED).toContain('view.style.height = hugged ? content + "px" : ""');
+    // And the hidden copy is GONE: the flow's own words are the measure
+    // (the old copy re-laid-out the content and swallowed sections).
+    expect(PAGED).not.toContain("paged-measure");
+    expect(CSS).not.toContain(".paged-measure");
   });
 
-  test("no rule states a percentage column width", () => {
-    // A stated percentage is dropped whole: no columns form, the words
-    // overflow the one page box and are clipped at a page's height, and    // every flip slides the single column into empty space.
-    expect(CSS).not.toContain("column-width: 100%");
-    expect(PAGED).toContain("flow.style.columnWidth = pageWidth + \"px\"");
-    expect(PAGED).toContain("measure.style.width = pageWidth + \"px\"");
-  });
-});
-
-
-/**
- * STORY 25-21 (the person: "an empty last page") — THE TOTAL NAMES ONLY PAGES
- * THE WORDS REACH. The words' tail (a trailing margin, a blank line, a cell
- * that paints nothing) may buy its own column past the words' end; a division
- * over the boxes names that column and the flip lands on a page with nothing
- * on it.
- */
-describe("the total counts the pages the words reach", () => {
-  test("a tail that paints nothing never buys a page", () => {
-    // The words fill two page columns; the third column holds only the tail.
-    const fragments = [
-      { left: 0, width: 100, bottom: 10 },
-      { left: 240, width: 100, bottom: 10 },
-    ];
-    expect(wordsPageTotal(fragments, 0, 240)).toBe(2);
+  test("the content keeps its own shape: no columns, no re-layout", () => {
+    // The person: "What it was meant to be was an alternative to scroll" — the
+    // words flow in their own shape and the window only decides how much is
+    // visible. (The earlier column boxes re-laid-out the content and could
+    // swallow whole sections: the distilled card's unknowns went that way.)
+    expect(CSS).not.toContain("column-width");
+    expect(CSS).not.toContain("column-fill");
+    expect(PAGED).not.toContain("columnWidth");
+    expect(CSS).toContain(".paged-view {");
+    expect(CSS).toContain("overflow: hidden;");
   });
 
-  test("a cell pushed over a page edge still counts its page", () => {
-    // A column break can push a whole cell over: the words really occupy
-    // three columns even though a packed height division would say two.
-    const fragments = [
-      { left: 0, width: 100, bottom: 10 },
-      { left: 240, width: 100, bottom: 10 },
-      { left: 480, width: 100, bottom: 10 },
-    ];
-    expect(wordsPageTotal(fragments, 0, 240)).toBe(3);
-  });
-
-  test("no words is one empty page, never a missing one", () => {
-    expect(wordsPageTotal([], 0, 240)).toBe(0);
-  });
-
-  test("the measurement watches the page box, not the hugging flow", () => {
-    // A short page hugs its content: the flow's own size then changes without
-    // the page's space changing, and re-measuring on that would hug and unhug
-    // forever. The box only moves when the page's space really changed.
+  test("the box's own size is the observed seam (the resize always recovers)", () => {
     expect(PAGED).toContain("watch.observe(box)");
+    expect(PAGED).toContain("box instanceof Element");
   });
 });

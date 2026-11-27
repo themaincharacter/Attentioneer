@@ -9850,27 +9850,27 @@ body.wiring .session-card-actions {
   gap: 4px;
 }
 
-.paged-flow {
+/* STORY 25-21 (the person's ruling: "an alternative to scroll", not a new
+   layout) — THE PAGED TEXT IS A VIEWPORT. The words flow in their own shape
+   below a fixed window; a page is one window-height of that flow, and the
+   flip slides the flow like a scroll that shows its position. (The earlier
+   column boxes re-laid-out the content and could swallow whole sections —
+   the distilled card's unknowns went that way.) */
+.paged-view {
   overflow: hidden;
   min-height: 0;
+  position: relative;
+  height: calc(var(--page-lines, 4) * var(--prose-size) * var(--prose-leading));
 }
 
 /* STORY 25-12 (the person's ruling): a FILL page takes its BOX's height —
    a taller window shows more lines per page (the four-line rule stays the
    token's). */
-.paged-box .paged-flow.paged-fill {
+.paged-box .paged-view.paged-fill {
   height: 100%;
 }
 
 .paged-box .paged-flow {
-  height: calc(var(--page-lines, 4) * var(--prose-size) * var(--prose-leading));
-  /* THE COLUMN IS THE PAGE, and its width is the box's own: the component
-     writes the measured width beside this rule (a column width takes no
-     percentage — a stated one is dropped whole, no columns form, and the words
-     overflow the one page box instead of breaking into pages). */
-  column-fill: auto;
-  column-gap: 0;
-  transform: translateX(calc(var(--page-at, 0) * -100%));
   transition: transform var(--motion-base) var(--ease-soft);
 }
 
@@ -9912,15 +9912,6 @@ body.wiring .session-card-actions {
   position: absolute;
   left: 6px;
   top: calc(100% + 8px);
-}
-
-.paged-measure {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  visibility: hidden;
-  pointer-events: none;
 }
 
 /* The paged reading is NOT clamped or scrolled anywhere: the pages are the
