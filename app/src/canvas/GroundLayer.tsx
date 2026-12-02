@@ -555,23 +555,6 @@ export function readingAbsenceLine(
   }
 }
 
-/**
- * STORY 16.13 (shortlist item 3) — a ground map with no references says so in
- * ONE muted sentence: no verb, no illustration, no call to action. The sentence
- * replaces the plane's ordinary hint, so the empty map offers nothing to do.
- * PROVISIONAL wording.
- */
-export const GROUND_EMPTY_SENTENCE = "nothing on this map yet";
-
-/** The empty map's one quiet line (mounted in screen space by App). */
-export function GroundEmpty() {
-  return (
-    <div className="ground-empty" role="status">
-      {GROUND_EMPTY_SENTENCE}
-    </div>
-  );
-}
-
 interface GroundLayerProps {
   /** Every readable ground reference, in FILE ORDER. */
   references: readonly GroundReference[];

@@ -59,7 +59,7 @@ import { GhostPanel } from "./canvas/GhostPanel";
 import { GhostPreview } from "./canvas/GhostPreview";
 import { LevelControl } from "./canvas/LevelControl";
 import { SketchLayer } from "./canvas/SketchLayer";
-import { GroundEmpty, GroundLayer } from "./canvas/GroundLayer";
+import { GroundLayer } from "./canvas/GroundLayer";
 import {
   FIND_MARK_MS,
   FindPill,
@@ -6329,14 +6329,6 @@ function App() {
           nothing is armed it is simply absent (the plane's idle hint has the
           floor again). */}
       {armedTool !== null && <ArmedBar kind={armedTool} level={level} />}
-
-      {/* STORY 16.13 (shortlist item 3): an empty ground map says so in one
-          muted sentence, centred in screen space — no verb, no illustration.
-          The sentence lives in GroundLayer (the empty state's seam) and App
-          mounts it outside the plane so it does not pan or zoom. */}
-      {level === "ground" &&
-        ground.loaded &&
-        ground.references.length === 0 && <GroundEmpty />}
 
       {/* STORY 16.13 (shortlist item 1): the ONE toast that makes a delete
           reversible. It sits bottom-centre in screen space, outside the plane;

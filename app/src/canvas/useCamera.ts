@@ -53,8 +53,20 @@ export type MapCameras = Record<Level, Camera>;
  * map's OPENING camera while the band rule itself retires (deprecations.ts's
  * ZOOM_SWITCHES_MAP_HIDDEN). Nothing derives a map from them any more.
  */
+/**
+ * STORY 25-25 (the person: "set the starting zoom level to be 80%") — every
+ * map OPENS at 80%: the working zoom where the names read and the bench shows
+ * its material. (The band machinery's own landing numbers, BAND_ZOOM, stay
+ * what that retired story's rules say; only the opening cameras moved.)
+ */
+export const OPENING_ZOOM: Record<Level, number> = {
+  concept: 0.8,
+  dynamics: 0.8,
+  ground: 0.8,
+};
+
 export function initialMapCameras(
-  zoomOf: Record<Level, number> = BAND_ZOOM,
+  zoomOf: Record<Level, number> = OPENING_ZOOM,
 ): MapCameras {
   const cameras = {} as MapCameras;
   for (const level of LEVELS) {

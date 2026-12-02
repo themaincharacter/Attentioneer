@@ -75,6 +75,7 @@ import {
 } from "../src/canvas/zoomBands";
 import {
   INITIAL_CAMERA,
+  OPENING_ZOOM,
   cameraOf,
   initialMapCameras,
   withCameraOf,
@@ -762,7 +763,9 @@ describe("the TABS switch the maps; the wheel never does; restore never writes",
     await rig.handoff.idle();
     // The dynamics map opens on ITS camera, not the concept one.
     expect(rig.camera()).toEqual(cameraOf(initialMapCameras(), "dynamics"));
-    expect(rig.camera().zoom).toBe(BAND_ZOOM.dynamics);
+    // STORY 25-25: a map OPENS at 80% (the person's ruling); the band
+    // machinery's landing numbers stay that retired story's rules.
+    expect(rig.camera().zoom).toBe(OPENING_ZOOM.dynamics);
 
     // Come back to concept: exactly the view left behind, like a little app.
     rig.jump("concept");
@@ -784,8 +787,9 @@ describe("the TABS switch the maps; the wheel never does; restore never writes",
     expect(rig.files()["workspace.yml"]).toBe(
       withLevel(workspaceYml(), "ground"),
     );
-    // The ground map's own camera; the concept map's view is untouched.
-    expect(rig.camera().zoom).toBe(BAND_ZOOM.ground);
+    // The ground map's own camera (it opens at 80%, the person's ruling);
+    // the concept map's view is untouched.
+    expect(rig.camera().zoom).toBe(OPENING_ZOOM.ground);
     rig.jump("concept");
     await rig.handoff.idle();
     expect(rig.camera()).toEqual(concept);

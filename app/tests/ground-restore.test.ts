@@ -13,9 +13,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   DELETE_IS_IMMEDIATE,
-  GroundEmpty,
   GroundLayer,
-  GROUND_EMPTY_SENTENCE,
   readingAbsenceLine,
   readingKind,
 } from "../src/canvas/GroundLayer";
@@ -558,19 +556,13 @@ describe("the toast: one sentence, Restore and a quiet x", () => {
   });
 });
 
-describe("the empty map is one muted sentence", () => {
-  test("no verb, no illustration, no number", () => {
-    expect(GROUND_EMPTY_SENTENCE).toBe("nothing on this map yet");
-    const html = renderToStaticMarkup(createElement(GroundEmpty));
-    expect(html).toContain(GROUND_EMPTY_SENTENCE);
-    expect(html).not.toContain("<button");
-    expect(html).not.toContain("<svg");
-    expect(html).not.toMatch(/\d/);
-    // The app mounts it in screen space and suppresses the hint (which offers
-    // a verb) while the ground map is empty.
+describe("the empty map is silent", () => {
+  test("the bench alone: no empty-state sentence (the person's ruling)", () => {
+    // STORY 25-25 (the person): "Remove the 'nothing on this map yet' text."
+    // An empty map is the bench itself — no line, no verb, no illustration.
     const APP = source("App.tsx");
-    expect(APP).toContain("<GroundEmpty />");
-    expect(APP).toContain('level === "ground" && ground.loaded && ground.references.length === 0');
+    expect(APP).not.toContain("GroundEmpty");
+    expect(LAYER).not.toContain("nothing on this map yet");
   });
 });
 
@@ -701,7 +693,6 @@ describe("the story's classes are content and the confirm's are gone", () => {
       /\b(badge|count|counts|score|scores|streak|heat|progress|tally|meter|nudge|countdown)\b/i;
     for (const text of [
       RESTORE_SENTENCE,
-      GROUND_EMPTY_SENTENCE,
       REFRESH_UNCHANGED,
       ...["missing", "changed", "unreadable", "unread"].map((state) =>
         readingAbsenceLine(state as never),

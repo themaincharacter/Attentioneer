@@ -529,7 +529,7 @@ describe("the chip's read: plain rounding now, the band read on the flip-back", 
     expect(bandChip(1.7001)).toBe(170);
   });
 
-  test("the opening cameras read plainly (80% / 100% / 200%)", () => {
+  test("the opening cameras read plainly (80% at every map)", () => {
     expect(zoomChipPercent(BAND_ZOOM.concept)).toBe(80);
     expect(zoomChipPercent(BAND_ZOOM.dynamics)).toBe(100);
     expect(zoomChipPercent(BAND_ZOOM.ground)).toBe(200);

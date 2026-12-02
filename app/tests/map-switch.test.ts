@@ -6,6 +6,7 @@ import { LevelControl } from "../src/canvas/LevelControl";
 import { ZOOM_SWITCHES_MAP_HIDDEN } from "../src/canvas/deprecations";
 import { zoomSwitchesMap } from "../src/canvas/shelfRules";
 import { BAND_ZOOM } from "../src/canvas/zoomBands";
+import { OPENING_ZOOM } from "../src/canvas/useCamera";
 import {
   INITIAL_CAMERA,
   INITIAL_CAMERAS,
@@ -215,10 +216,12 @@ describe("the TABS switch the maps, and nothing else does", () => {
  * ----------------------------------------------------------------------- */
 
 describe("each map keeps its OWN camera, so a switch restores it", () => {
-  test("the store opens one camera per map, at the old landing zooms", () => {
+  test("the store opens one camera per map, at 80% (the person's ruling)", () => {
+    // STORY 25-25: every map OPENS at 80% (the working zoom). The band
+    // machinery's own landing numbers stay that retired story's rules.
     expect(INITIAL_CAMERAS.concept).toEqual(INITIAL_CAMERA);
     for (const level of LEVELS) {
-      expect(cameraOf(INITIAL_CAMERAS, level).zoom).toBe(BAND_ZOOM[level]);
+      expect(cameraOf(INITIAL_CAMERAS, level).zoom).toBe(OPENING_ZOOM[level]);
       expect(cameraOf(INITIAL_CAMERAS, level).x).toBe(0);
       expect(cameraOf(INITIAL_CAMERAS, level).y).toBe(0);
     }
